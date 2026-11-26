@@ -13,7 +13,7 @@ check() { local name="$1"; shift; if "$@" >/dev/null 2>&1; then ok "$name"; else
 nope() { local name="$1"; shift; if "$@" >/dev/null 2>&1; then bad "$name"; else ok "$name"; fi; }
 
 prefix="cft-$(openssl rand -hex 5)"
-cleanup() { docker rm -f "$prefix-origin" "$prefix-cf" "$prefix-stranger" "$prefix-internet" >/dev/null 2>&1; docker network rm "$prefix" >/dev/null 2>&1; }
+cleanup() { docker rm -fv "$prefix-origin" "$prefix-cf" "$prefix-stranger" "$prefix-internet" >/dev/null 2>&1; docker network rm "$prefix" >/dev/null 2>&1; }
 trap cleanup EXIT
 
 docker network create --subnet 10.213.0.0/24 "$prefix" >/dev/null || exit 1
