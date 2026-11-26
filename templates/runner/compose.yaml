@@ -1,0 +1,48 @@
+# One runner and one private engine per Compose project. Trusted private jobs only.
+services:
+  engine:
+    image: docker:29-dind
+    privileged: true
+    restart: unless-stopped
+    command: ["dockerd", "--host=unix:///run/kit-engine/docker.sock", "--group=10001"]
+    volumes:
+      - engine-socket:/run/kit-engine
+      - engine-data:/var/lib/docker
+      - workspace:/home/runner/agent/_work
+    healthcheck:
+      test: ["CMD", "docker", "-H", "unix:///run/kit-engine/docker.sock", "info"]
+      interval: 5s
+      timeout: 3s
+      retries: 18
+
+  agent:
+    build:
+      context: .
+      args:
+        RUNNER_VERSION: ${RUNNER_VERSION:?Set a version from the official runner release}
+        RUNNER_SHA256: ${RUNNER_SHA256:?Set the matching archive checksum}
+    restart: unless-stopped
+    depends_on:
+      engine:
+        condition: service_healthy
+    network_mode: service:engine
+    environment:
+      RUNNER_REPOSITORY: ${RUNNER_REPOSITORY:?Set a trusted private owner/repository}
+      RUNNER_NAME: ${RUNNER_NAME:?Set a unique runner name}
+      RUNNER_LABELS: ${RUNNER_LABELS:-kit-container}
+      DOCKER_HOST: unix:///run/kit-engine/docker.sock
+    volumes:
+      - engine-socket:/run/kit-engine
+      - workspace:/home/runner/agent/_work
+      - agent-state:/home/runner/state
+    secrets: [registration_token]
+
+secrets:
+  registration_token:
+    file: ./registration-token
+
+volumes:
+  agent-state:
+  engine-data:
+  engine-socket:
+  workspace:

@@ -1,0 +1,41 @@
+name: django-notes
+services:
+  db:
+    image: postgres:18-bookworm
+    restart: unless-stopped
+    env_file: db.env
+    volumes:
+      - notes-data:/var/lib/postgresql
+    networks: [database]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  web:
+    build:
+      context: ${APP_BUILD_CONTEXT:-.}
+    restart: unless-stopped
+    env_file: [db.env, web.env]
+    depends_on:
+      db:
+        condition: service_healthy
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 64
+    networks:
+      edge:
+        aliases: [django-notes-web]
+      database: {}
+volumes:
+  notes-data:
+networks:
+  edge:
+    name: ${EDGE_NETWORK:-edge}
+    external: true
+  database:
+    internal: true

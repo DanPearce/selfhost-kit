@@ -1,0 +1,13 @@
+[Unit]
+Description=Only Cloudflare may reach the web ports (Docker DOCKER-USER rules)
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/cf-origin-firewall apply
+ExecStartPost=-/usr/local/sbin/cf-origin-check-caddy
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,11 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    ports: ["127.0.0.1::80"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    networks: [edge]
+networks:
+  edge:
+    name: ${EDGE_NETWORK:?The lab supplies its own network}
+    external: true

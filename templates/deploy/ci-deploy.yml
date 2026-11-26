@@ -1,0 +1,61 @@
+name: Test and deploy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run app checks
+        shell: bash
+        run: |
+          if bash scripts/check.sh >/dev/null 2>&1; then
+            printf '%s\n' 'App checks passed.'
+          else
+            printf '%s\n' 'App checks failed. Run scripts/check.sh locally.'
+            exit 1
+          fi
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    permissions: {}
+    steps:
+      - name: Deploy over SSH
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_HOST_KEY: ${{ secrets.DEPLOY_HOST_KEY }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          set +x
+          umask 077
+          if (
+            [[ -n "$DEPLOY_HOST" && -n "$DEPLOY_HOST_KEY" && -n "$DEPLOY_SSH_KEY" ]] &&
+            scratch=$(mktemp -d) &&
+            trap 'rm -rf -- "$scratch"' EXIT &&
+            printf '%s\n' "$DEPLOY_SSH_KEY" > "$scratch/key" &&
+            printf '%s\n' "$DEPLOY_HOST_KEY" > "$scratch/known_hosts" &&
+            ssh -F /dev/null -T -o BatchMode=yes -o ConnectTimeout=15 \
+              -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              -o GlobalKnownHostsFile=/dev/null -o "UserKnownHostsFile=$scratch/known_hosts" \
+              -i "$scratch/key" -l app-deployer -- "$DEPLOY_HOST" "$GITHUB_SHA"
+          ) >/dev/null 2>&1; then
+            printf '%s\n' 'Deploy request completed.'
+          else
+            printf '%s\n' 'Deploy failed. Check the server deploy log.'
+            exit 1
+          fi

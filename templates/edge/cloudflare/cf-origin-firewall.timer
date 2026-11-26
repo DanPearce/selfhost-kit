@@ -1,0 +1,12 @@
+[Unit]
+Description=Refresh the Cloudflare allow list daily
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=1h
+RandomizedDelaySec=20min
+Persistent=true
+Unit=cf-origin-firewall.service
+
+[Install]
+WantedBy=timers.target

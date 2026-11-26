@@ -1,0 +1,21 @@
+# /srv/edge/Caddyfile : one block per hostname. Add a block, validate, reload (see docs/guides/02-shared-edge-caddy.md).
+
+# Placeholder for anything that is not a known hostname: also what the uptime monitor on the bare IP reads.
+:80 {
+	respond "edge is up" 200
+}
+
+site.example.com {
+	reverse_proxy static-site-web:8080
+}
+
+# A site with a web app behind it (the container's address on the edge network and its port):
+notes.example.com {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "same-origin"
+	}
+	reverse_proxy django-notes-web:8000
+}

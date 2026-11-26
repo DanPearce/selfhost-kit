@@ -1,0 +1,25 @@
+# /srv/edge/compose.yaml : the shared Caddy. It is the ONLY container that publishes ports.
+name: edge
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "0.0.0.0:80:80"        # explicit 0.0.0.0: Docker's default publish address on this host is 127.0.0.1
+      - "0.0.0.0:443:443"
+      - "0.0.0.0:443:443/udp"  # HTTP/3
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data       # the certificates live here: keep this volume
+      - caddy-config:/config
+    networks: [edge]
+
+volumes:
+  caddy-data:
+  caddy-config:
+
+networks:
+  edge:
+    name: ${EDGE_NETWORK:-edge}
+    external: true

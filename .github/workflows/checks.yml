@@ -1,0 +1,59 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run checks
+        shell: bash
+        run: |
+          if {
+            bash -n scripts/deploy-app.sh &&
+            bash -n scripts/deploy-app-ssh.sh &&
+            bash scripts/tests/portfolio-deploy.test.sh &&
+            bash scripts/tests/cf-origin-check-caddy.test.sh &&
+            bash scripts/tests/save-origin-certs.test.sh &&
+            bash scripts/tests/cf-origin-firewall.test.sh &&
+            bash scripts/tests/cloudflare-client-ip.test.sh
+          } >/dev/null 2>&1; then
+            printf '%s\n' 'Checks passed.'
+          else
+            printf '%s\n' 'Checks failed. See README.md to run them locally.'
+            exit 1
+          fi
+
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run the two-app lab, recovery drill and cached rollback
+        shell: bash
+        run: |
+          trap 'bash scripts/lab.sh stop >/dev/null 2>&1 || true' EXIT
+          if {
+            bash scripts/lab.sh &&
+            bash scripts/lab.sh check &&
+            bash scripts/lab.sh stop &&
+            bash scripts/lab.sh recovery-drill &&
+            bash scripts/tests/rollback-image.test.sh
+          } >/dev/null 2>&1; then
+            printf '%s\n' 'Lab, recovery and rollback passed.'
+          else
+            printf '%s\n' 'A lab check failed. See CONTRIBUTING.md to reproduce it locally.'
+            exit 1
+          fi

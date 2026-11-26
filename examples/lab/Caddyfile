@@ -1,0 +1,10 @@
+:80 {
+	handle_path /notes/* {
+		reverse_proxy django-notes-web:8000 {
+			header_up Host notes.example.com
+		}
+	}
+	handle {
+		reverse_proxy static-site-web:8080
+	}
+}

@@ -1,0 +1,9 @@
+{
+	admin off
+	auto_https off
+}
+:8080 {
+	header / Cache-Control "no-store"
+	root * /srv
+	file_server
+}
