@@ -71,7 +71,8 @@ check_lab() {
 
 # The off-site stand-in shares no project files, services or database volumes.
 vault() {
-  docker run --rm --network none -v "$drill/vault:/vault" rclone/rclone:1.76.0 --config /vault/rclone.conf "$@"
+  docker run --rm --network none --user "$(id -u):$(id -g)" --env HOME=/vault \
+    -v "$drill/vault:/vault" rclone/rclone:1.76.0 --config /vault/rclone.conf "$@"
 }
 
 cleanup_drill() {
