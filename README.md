@@ -75,7 +75,7 @@ Expect `Recovery drill passed`. The rehearsal removes the first lab and restores
 | Deploy and local-image rollback tests | The script verifies the running image, keeps diagnostics out of caller output, and starts the retained image without building or pulling it |
 | Cloudflare, proxy and certificate tests | The sample IPv4 filter and proxy header handling, plus certificate input checks |
 
-The [contribution guide](CONTRIBUTING.md) lists the commands for each suite. The live VPS checklist covers DNS, TLS, mail delivery, backup access and reboot recovery on your own server. The optional Cloudflare filter covers IPv4. Use GitHub-hosted runners for public repositories.
+Run these checks locally. The [contribution guide](CONTRIBUTING.md) lists the commands for each suite. The live VPS checklist covers DNS, TLS, mail delivery, backup access and reboot recovery on your own server. The optional Cloudflare filter covers IPv4. Use GitHub-hosted runners for public repositories.
 
 ## Contributing and licence
 
