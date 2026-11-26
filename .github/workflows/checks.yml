@@ -41,19 +41,35 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Run the two-app lab, recovery drill and cached rollback
+      - name: Run the two-app lab
         shell: bash
         run: |
           trap 'bash scripts/lab.sh stop >/dev/null 2>&1 || true' EXIT
           if {
             bash scripts/lab.sh &&
             bash scripts/lab.sh check &&
-            bash scripts/lab.sh stop &&
-            bash scripts/lab.sh recovery-drill &&
-            bash scripts/tests/rollback-image.test.sh
+            bash scripts/lab.sh stop
           } >/dev/null 2>&1; then
-            printf '%s\n' 'Lab, recovery and rollback passed.'
+            printf '%s\n' 'Local lab passed.'
           else
-            printf '%s\n' 'A lab check failed. See CONTRIBUTING.md to reproduce it locally.'
+            printf '%s\n' 'Local lab failed. See CONTRIBUTING.md.'
+            exit 1
+          fi
+      - name: Rehearse recovery into a fresh stack
+        shell: bash
+        run: |
+          if bash scripts/lab.sh recovery-drill >/dev/null 2>&1; then
+            printf '%s\n' 'Recovery drill passed.'
+          else
+            printf '%s\n' 'Recovery drill failed. See CONTRIBUTING.md.'
+            exit 1
+          fi
+      - name: Test cached rollback
+        shell: bash
+        run: |
+          if bash scripts/tests/rollback-image.test.sh >/dev/null 2>&1; then
+            printf '%s\n' 'Cached rollback passed.'
+          else
+            printf '%s\n' 'Cached rollback failed. See CONTRIBUTING.md.'
             exit 1
           fi
