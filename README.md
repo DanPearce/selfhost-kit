@@ -9,8 +9,9 @@ A practical guide to running a few small web apps on one Debian VPS. You’ll se
 3. [Try the local lab](#try-the-local-lab)
 4. [Deploy to a VPS](#deploy-to-a-vps)
 5. [Recovery and troubleshooting](#recovery-and-troubleshooting)
-6. [Validation and testing](#validation-and-testing)
-7. [Contributing and licence](#contributing-and-licence)
+6. [Operate and upgrade the server](#operate-and-upgrade-the-server)
+7. [Validation and testing](#validation-and-testing)
+8. [Contributing and licence](#contributing-and-licence)
 
 ## Goals and audience
 
@@ -67,15 +68,28 @@ bash scripts/lab.sh recovery-drill
 
 Expect `Recovery drill passed`. The rehearsal removes the first lab and restores the note into a new project with fresh volumes and credentials. It simulates off-site storage with a separate encrypted directory. Use the [fresh VPS recovery guide](docs/recovery.md) for a real replacement and the [troubleshooting guide](docs/troubleshooting.md) for common failures.
 
+## Operate and upgrade the server
+
+Use the [operating guide](docs/operations.md) to check the Debian baseline, backup freshness and public site. The [upgrade guide](docs/upgrades.md) covers app updates and a PostgreSQL major-upgrade rehearsal. Use the [access rotation guide](docs/rotate-access.md) to replace SSH keys and backup credentials.
+
 ## Validation and testing
+
+Run the local suites and both recovery and database-upgrade drills from this checkout:
+
+```bash
+bash scripts/check-kit.sh
+```
+
+Expect `Selfhost Kit checks passed.`
 
 | Check | What it verifies |
 | --- | --- |
 | Local lab and recovery drill | Both apps respond through Caddy, the database is private, and encrypted sample data can be recovered |
 | Deploy and local-image rollback tests | The script verifies the running image, keeps diagnostics out of caller output, and starts the retained image without building or pulling it |
+| PostgreSQL upgrade drill | A logical dump restores into a separate newer database |
 | Cloudflare, proxy and certificate tests | The sample IPv4 filter and proxy header handling, plus certificate input checks |
 
-Run these checks locally. The [contribution guide](CONTRIBUTING.md) lists the commands for each suite. The live VPS checklist covers DNS, TLS, mail delivery, backup access and reboot recovery on your own server. The optional Cloudflare filter covers IPv4. Use GitHub-hosted runners for public repositories.
+The [validation record](docs/validation.md) describes the two-VM Debian recovery rehearsal. The [contribution guide](CONTRIBUTING.md) lists the commands for each local suite. The live VPS checklist covers DNS, TLS, mail delivery, backup access and reboot recovery on your own server. The optional Cloudflare filter covers IPv4. Use GitHub-hosted runners for public repositories.
 
 ## Contributing and licence
 

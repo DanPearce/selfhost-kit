@@ -1,6 +1,7 @@
 # Launch checklist
 
 - [ ] Console recovery works. Verify key-only SSH from a second workstation session.
+- [ ] The [read-only server checks](operations.md#check-the-baseline) pass.
 - [ ] UFW and Docker expose only the intended addresses and ports.
 - [ ] Caddy can serve HTTPS for every site. Verify DNS and certificates from outside.
 - [ ] Each app has a distinct Compose project. Database services only join their own app network.

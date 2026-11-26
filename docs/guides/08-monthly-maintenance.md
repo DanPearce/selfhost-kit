@@ -1,5 +1,7 @@
 # 08. Monthly maintenance
 
+Start with the [server checks](../operations.md#check-the-baseline).
+
 - [ ] Install pending security updates. If you reboot, verify SSH, firewall, proxy, apps and scheduled jobs.
 - [ ] Check disk space, memory and swap. Review unexpected log growth.
 - [ ] Review SSH accounts, deployed public keys, GitHub Environment secrets and backup access.

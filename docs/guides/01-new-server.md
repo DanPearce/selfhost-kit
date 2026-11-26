@@ -101,22 +101,34 @@ Expect `/swapfile` in the output. Run this step once.
 
 Install Docker Engine and the Compose plugin from [Docker's Debian instructions](https://docs.docker.com/engine/install/debian/). Use `sudo docker`. Membership in the `docker` group grants root-equivalent access.
 
-Docker manages its own packet-filter rules for published container ports. Configure it to bind publications to loopback unless a service explicitly requests a public address. On a fresh install, use the supplied daemon configuration. If you already have a configuration, merge the settings before restarting. The example uses Docker’s rotating local log driver:
+Docker manages its own packet-filter rules for published container ports. Configure loopback defaults for the built-in bridge and new custom bridge networks. An explicit publish address still takes precedence. On a fresh install, use the supplied daemon configuration. If you already have a configuration, merge the settings before restarting. The example uses Docker’s rotating local log driver:
 
 ```bash
 sudo install -m 0644 templates/hardening/daemon.json /etc/docker/daemon.json &&
 sudo dockerd --validate --config-file=/etc/docker/daemon.json &&
 sudo systemctl restart docker &&
-sudo docker run --rm -d -p 5432:5432 --name loopback-test alpine sh -ec '
-  mkdir -p /www
-  printf "loopback only\n" > /www/index.html
-  exec timeout 120 httpd -f -p 5432 -h /www
-' &&
-sudo docker port loopback-test &&
-curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:5432/
+sudo bash <<'SCRIPT'
+set -euo pipefail
+network="kit-binding-$$"
+container="$network-web"
+cleanup() {
+  docker rm -f "$container" >/dev/null 2>&1 || true
+  docker network rm "$network" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+docker network create "$network" >/dev/null
+for bridge in bridge "$network"; do
+  docker run -d --rm --name "$container" --network "$bridge" -p 80 nginx:alpine >/dev/null
+  address=$(docker port "$container" 80/tcp)
+  [[ "$address" =~ ^127[.]0[.]0[.]1:[0-9]+$ ]]
+  curl -fs --retry 5 --retry-all-errors --retry-delay 1 --max-time 5 "http://$address/" | grep -Fq 'Welcome to nginx!'
+  printf 'Loopback HTTP check passed on %s\n' "$bridge"
+  docker rm -f "$container" >/dev/null
+done
+SCRIPT
 ```
 
-Expect `127.0.0.1:5432` and `loopback only`. From another machine, confirm TCP port 5432 is unreachable. The test container removes itself after two minutes.
+Expect `Loopback HTTP check passed` twice, once for each bridge. Docker applies the custom bridge default when a network is created. Review existing networks and each Compose port declaration before relying on the new setting. Confirm reachability from outside the server as part of the launch checklist. [Docker’s port publishing documentation](https://docs.docker.com/engine/network/port-publishing/)
 
 ## Create the edge network
 
@@ -124,7 +136,7 @@ Docker chooses the subnet for this shared bridge. Caddy finds the web containers
 
 ```bash
 sudo docker network create edge &&
-sudo docker network inspect edge --format '{{.Name}}'
+sudo docker network inspect edge --format '{{index .Options "com.docker.network.bridge.host_binding_ipv4"}}'
 ```
 
-Expect `edge`. Reboot from the console when ready, reconnect over SSH and check `systemctl --failed`, the effective SSH settings, UFW and Docker. Then set up [shared Caddy](02-shared-edge-caddy.md).
+Expect `127.0.0.1`. Reboot from the console when ready, reconnect over SSH and check `systemctl --failed`, the effective SSH settings, UFW and Docker. Then set up [shared Caddy](02-shared-edge-caddy.md).
